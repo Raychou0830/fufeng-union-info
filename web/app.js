@@ -43,7 +43,7 @@ function render(focus=false){
   main.innerHTML=html;document.title=title+'｜'+data.site.branch+' '+data.site.name;
   document.querySelectorAll('[data-nav]').forEach(a=>{if(a.dataset.nav===nav)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
   closeMenu();if(focus){window.scrollTo({top:0,behavior:'instant'});main.focus({preventScroll:true});}
-  if(r.type==='pdf'&&data.events.some(e=>e.id===r.id))loadPdf(data.events.find(e=>e.id===r.id));
+  if(r.type==='pdf'&&data.events.some(e=>e.id===r.id&&e.pdf))loadPdf(data.events.find(e=>e.id===r.id));
 }
 window.addEventListener('hashchange',()=>render(true));
 let timeSignature='';

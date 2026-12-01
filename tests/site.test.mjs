@@ -2,11 +2,40 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {taipeiDate,eventState,benefitState,claimState,archivedPost,safeUrl,textMatch,escapeHtml} from '../web/logic.js';
-import {renderEvent,renderHome,renderArchive,filterWelfare,renderPost,renderBenefit,renderSearch,renderMore} from '../web/render.js';
+import {renderEvent,renderHome,renderArchive,filterWelfare,renderPost,renderBenefit,renderSearch,renderMore,renderPdf,renderEvents} from '../web/render.js';
 import {validateContent,checkFiles} from '../scripts/check.mjs';
 const data=JSON.parse(fs.readFileSync(new URL('../content/site.json',import.meta.url),'utf8'));
 const attachments=JSON.parse(fs.readFileSync(new URL('../content/attachments.json',import.meta.url),'utf8'));
 const movie=data.events.find(e=>e.id==='movie-2026');
+test('online lottery works without a PDF and hides its form at the deadline',()=>{
+  const ev=data.events.find(e=>e.id==='anniversary-teachers-day-third-lottery-2026');
+  const now=new Date('2026-12-01T10:00:00+08:00');
+  const html=renderEvent(data,ev.id,now);
+  assert.match(html,/forms\.gle\/4v4v9ey6g2B6TnAF9/);
+  assert.doesNotMatch(html,/#\/pdf\//);
+  assert.doesNotMatch(renderHome(data,now),new RegExp('#/pdf/'+ev.id));
+  assert.doesNotMatch(renderEvents(data,now),new RegExp('#/pdf/'+ev.id));
+  assert.doesNotMatch(renderPdf(data,ev.id),/files\/undefined|pdf-pages/);
+  assert.doesNotMatch(renderEvent(data,ev.id,new Date('2026-12-04T23:59:00+08:00')),/forms\.gle/);
+});
+test('ticket ordering closes while collection remains current through its final day',()=>{
+  const ev=data.events.find(e=>e.id==='union-group-tickets-2026-winter');
+  const now=new Date('2026-12-11T16:00:00+08:00');
+  assert.match(eventState(ev,now).label,/訂購已截止/);
+  assert.equal(eventState(ev,now).canRegister,false);
+  assert.equal(eventState(ev,new Date('2027-01-03T23:59:59+08:00')).archive,false);
+  assert.equal(eventState(ev,new Date('2027-01-04T00:00:00+08:00')).archive,true);
+  assert.match(renderEvent(data,ev.id,now),/2027\.01\.03/);
+  const invalid=structuredClone(data);invalid.events.find(x=>x.id===ev.id).endDate='2026-12-01';
+  assert.throws(()=>validateContent(invalid,attachments),/Invalid event end date/);
+});
+test('overtime budget is readable as a table and all cells are escaped',()=>{
+  const p=structuredClone(data.posts.find(p=>p.id==='taoyuan-teacher-overtime-budget-2027'));
+  p.sections[0].table.rows[0][0]='<script>bad</script>';
+  const html=renderPost({posts:[p]},p.id);
+  assert.match(html,/<table>/);assert.match(html,/scope="col"/);assert.match(html,/scope="row"/);
+  assert.match(html,/&lt;script&gt;bad&lt;\/script&gt;/);assert.doesNotMatch(html,/<script>/);
+});
 test('registration changes exactly at the Taiwan cutoff',()=>{
   assert.equal(eventState(movie,new Date('2026-10-09T07:59:59Z')).canRegister,true);
   assert.equal(eventState(movie,new Date('2026-10-09T08:00:00Z')).canRegister,false);

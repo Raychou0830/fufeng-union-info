@@ -40,10 +40,15 @@ export function validateContent(data,attachments){
   }
   const publicFiles=new Set(attachments.filter(a=>a.public===true).map(a=>a.file));
   for(const ev of data.events){
-    if(!publicFiles.has(ev.pdf))errors.push('No approved attachment for '+ev.id);
+    if(ev.pdf&&!publicFiles.has(ev.pdf))errors.push('No approved attachment for '+ev.id);
     if(!ev.eligibility||!ev.location)errors.push('Event essentials missing: '+ev.id);
     if(!Array.isArray(ev.steps)||ev.steps.some(s=>!s.title||!s.text)||!Array.isArray(ev.history)||ev.history.some(h=>!date(h.date)||!h.text))errors.push('Event details missing: '+ev.id);
-    if(!ev.registrationOpen?.endsWith('+08:00')||!ev.registrationClose?.endsWith('+08:00')||!(new Date(ev.registrationOpen)<new Date(ev.registrationClose)))errors.push('Invalid Taiwan registration times: '+ev.id);
+    if(ev.endDate&&(!date(ev.endDate)||ev.endDate<ev.date))errors.push('Invalid event end date: '+ev.id);
+    if(ev.registrationOpen||ev.registrationFrom||ev.registrationClose){
+      const open=ev.registrationOpen;
+      if(!ev.registrationClose?.endsWith('+08:00')||Number.isNaN(Date.parse(ev.registrationClose))|| (open ? !open.endsWith('+08:00')||!(new Date(open)<new Date(ev.registrationClose)) : !date(ev.registrationFrom)||ev.registrationFrom>ev.registrationClose.slice(0,10)))errors.push('Invalid Taiwan registration times: '+ev.id);
+    }
+    if(ev.registrationUrl&&!(ev.registrationClose&&(ev.registrationOpen||ev.registrationFrom)))errors.push('Registration URL requires dates: '+ev.id);
   }
   if(errors.length)throw new Error(errors.join('\n'));
   return true;

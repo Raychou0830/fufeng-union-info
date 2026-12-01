@@ -301,3 +301,5 @@ body[data-section="neutral"],[data-tone="neutral"] {--accent:#354652;--soft:#f0f
   .page-footer {margin-inline:32px;padding-block:24px}
 }
 
+
+.table-scroll{max-width:100%;overflow-x:auto;margin-block:1rem}.table-scroll table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}.table-scroll th,.table-scroll td{padding:.65rem .8rem;text-align:left;border-bottom:1px solid var(--line,#d8dee2);white-space:nowrap}.table-scroll thead th{font-weight:700;background:var(--surface-alt,#f1f5f6)}

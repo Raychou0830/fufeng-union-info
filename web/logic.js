@@ -3,10 +3,12 @@ export const taipeiDate = (now=new Date()) => new Intl.DateTimeFormat('en-CA',{t
 export const displayDate = date => String(date || '').replaceAll('-','.');
 export function eventState(event,now=new Date()) {
   const today = taipeiDate(now);
-  if (event.date < today) return {label:'活動已結束',archive:true,canRegister:false};
-  if (event.registrationClose && now >= new Date(event.registrationClose)) return {label:event.date===today?'今日活動・報名截止':'報名截止・活動將至',archive:false,canRegister:false};
-  if (event.registrationOpen && now < new Date(event.registrationOpen)) return {label:'報名尚未開始',archive:false,canRegister:false};
-  if (event.registrationOpen && event.registrationClose) return {label:'報名中',archive:false,canRegister:true};
+  const verb=event.registrationKind==='order'?'訂購':'報名';
+  if ((event.endDate || event.date) < today) return {label:'活動已結束',archive:true,canRegister:false};
+  if (event.registrationClose && now >= new Date(event.registrationClose)) return {label:event.registrationKind==='order'?'訂購已截止・依公告領券':event.date===today?'今日活動・報名截止':'報名截止・活動將至',archive:false,canRegister:false};
+  if ((event.registrationOpen && now < new Date(event.registrationOpen)) || (event.registrationFrom && today < event.registrationFrom)) return {label:verb+'尚未開始',archive:false,canRegister:false};
+  const started = event.registrationOpen ? now >= new Date(event.registrationOpen) : event.registrationFrom && today >= event.registrationFrom;
+  if (started && event.registrationClose) return {label:verb+'中',archive:false,canRegister:Boolean(safeUrl(event.registrationUrl))};
   return {label:'報名資訊請見原公告',archive:false,canRegister:false};
 }
 export function benefitState(benefit,now=new Date()) {
