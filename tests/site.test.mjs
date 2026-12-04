@@ -18,6 +18,17 @@ test('online lottery works without a PDF and hides its form at the deadline',()=
   assert.doesNotMatch(renderPdf(data,ev.id),/files\/undefined|pdf-pages/);
   assert.doesNotMatch(renderEvent(data,ev.id,new Date('2026-12-04T23:59:00+08:00')),/forms\.gle/);
 });
+test('homepage lists all current activities in date order and removes each after it ends',()=>{
+  const lottery='#/event/anniversary-teachers-day-third-lottery-2026';
+  const tickets='#/event/union-group-tickets-2026-winter';
+  const both=renderHome(data,new Date('2026-12-04T21:00:00+08:00'));
+  assert.equal(both.match(/class="home-activity"/g)?.length,2);
+  assert.ok(both.includes(lottery)&&both.indexOf(lottery)<both.indexOf(tickets));
+  const afterLottery=renderHome(data,new Date('2026-12-11T00:00:00+08:00'));
+  assert.ok(!afterLottery.includes(lottery)&&afterLottery.includes(tickets));
+  const afterTickets=renderHome(data,new Date('2027-01-04T00:00:00+08:00'));
+  assert.ok(!afterTickets.includes(tickets)&&afterTickets.includes('目前沒有待參加的活動'));
+});
 test('ticket ordering closes while collection remains current through its final day',()=>{
   const ev=data.events.find(e=>e.id==='union-group-tickets-2026-winter');
   const now=new Date('2026-12-11T16:00:00+08:00');
